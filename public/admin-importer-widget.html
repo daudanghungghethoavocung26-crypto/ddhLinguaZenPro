@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Bulk Importer Widget - Đậu Language</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS Client v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6 font-sans">
+
+  <!-- ===================================================================== -->
+  <!-- KHU VỰC DÀNH RIÊNG CHO ADMIN: NÚT KÍCH HOẠT Ở GÓC KHUẤT (FLOATING CORNER) -->
+  <!-- ===================================================================== -->
+  
+  <!-- Nút bấm kín đáo ở góc dưới bên phải màn hình -->
+  <div class="fixed bottom-4 right-4 z-50">
+    <button
+      id="btn-toggle-admin-drawer"
+      onclick="toggleAdminDrawer()"
+      class="group flex items-center gap-2 rounded-full border border-slate-700/80 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-400 shadow-2xl backdrop-blur-md transition-all duration-200 hover:border-emerald-500/60 hover:bg-slate-800 hover:text-emerald-400 focus:outline-none"
+      title="Mở bảng nhập liệu Admin Supabase"
+    >
+      <span class="relative flex h-2 w-2">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+      </span>
+      <span>Admin Importer</span>
+      <svg class="h-3.5 w-3.5 transition-transform group-hover:rotate-45" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- BẢNG ĐIỀU KHIỂN IMPORT RÚT GỌN (DRAWER MODAL) -->
+  <div
+    id="admin-importer-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm transition-opacity duration-300"
+  >
+    <div class="relative w-full max-w-2xl rounded-3xl border border-slate-800 bg-slate-900/95 p-6 shadow-2xl shadow-emerald-950/20">
+      
+      <!-- Header -->
+      <div class="flex items-center justify-between border-b border-slate-800/80 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white tracking-tight flex items-center gap-2">
+              Trình Nhập Liệu Hàng Loạt Bách Khoa
+              <span class="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-500/30">
+                SUPABASE 0Đ
+              </span>
+            </h3>
+            <p class="text-xs text-slate-400">Tự động gắn nhãn C1/Advanced cho bài viết học thuật</p>
+          </div>
+        </div>
+        <button
+          onclick="toggleAdminDrawer()"
+          class="rounded-xl border border-slate-700 bg-slate-800 p-2 text-slate-400 hover:bg-slate-700 hover:text-white transition"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Cấu hình Supabase nhanh (Nếu chưa cấu hình cứng) -->
+      <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs space-y-2">
+        <div class="flex items-center justify-between text-slate-400">
+          <span class="font-medium">Thông tin kết nối Supabase:</span>
+          <span id="supabase-status-badge" class="rounded px-2 py-0.5 text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            Chưa kết nối
+          </span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input
+            id="cfg-supabase-url"
+            type="text"
+            placeholder="Supabase Project URL (https://xyz.supabase.co)"
+            class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+          <input
+            id="cfg-supabase-key"
+            type="password"
+            placeholder="Supabase Anon/Public Key"
+            class="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <!-- 1. VÙNG KÉO THẢ FILE (DRAG & DROP ZONE) -->
+      <div class="mt-4">
+        <div
+          id="drop-zone"
+          class="group relative flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/60 p-8 text-center transition-all duration-200 cursor-pointer hover:border-slate-500"
+        >
+          <input
+            type="file"
+            id="file-input"
+            accept=".json,application/json"
+            class="absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+          />
+
+          <!-- Icon upload -->
+          <div
+            id="drop-icon-container"
+            class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800/80 border border-slate-700 text-slate-400 transition-all duration-200 group-hover:scale-110"
+          >
+            <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+
+          <p id="drop-text-primary" class="mt-3 text-sm font-semibold text-slate-200">
+            Kéo thả file <code class="text-emerald-400 font-mono font-bold">.json</code> vào đây, hoặc <span class="text-emerald-400 underline">chọn file</span>
+          </p>
+          <p id="drop-text-secondary" class="mt-1 text-xs text-slate-500">
+            Hỗ trợ file mảng bài viết bách khoa hoặc bài đọc kèm từ vựng
+          </p>
+        </div>
+      </div>
+
+      <!-- Preview danh sách bài viết & Tự động gán C1/Advanced -->
+      <div id="preview-section" class="mt-4 hidden space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slate-300">
+            Đã đọc: <span id="preview-count" class="text-emerald-400 font-mono">0</span> bài viết
+          </span>
+          <span class="text-slate-400 text-[11px]">
+            Học thuật C1: <span id="preview-c1-count" class="text-indigo-400 font-mono font-bold">0</span> bài
+          </span>
+        </div>
+
+        <div id="preview-list" class="max-h-48 overflow-y-auto space-y-2 pr-1 rounded-xl bg-slate-950 p-2.5 border border-slate-800">
+          <!-- Các bài viết preview sẽ được render ở đây -->
+        </div>
+
+        <!-- Nút hành động -->
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button
+            onclick="clearSelectedFile()"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-700 transition"
+          >
+            Hủy bỏ
+          </button>
+          <button
+            id="btn-upload-supabase"
+            onclick="uploadBatchToSupabase()"
+            class="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-emerald-950 transition disabled:opacity-50"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Bắt đầu đẩy lên Supabase</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thông báo kết quả / Tiến trình -->
+      <div id="upload-status" class="mt-3 hidden rounded-xl p-3 text-xs font-medium"></div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC XỬ LÝ: PARSE FILE, NLP PHÂN LOẠI C1 & BULK INSERT -->
+  <!-- ===================================================================== -->
+  <script>
+    // Danh sách từ khóa học thuật nâng cao (Academic Word List - AWL / GRE / C1)
+    const ACADEMIC_ADVANCED_KEYWORDS = [
+      'paradigm', 'juxtaposition', 'epistemology', 'ubiquitous', 'phenomenon',
+      'substantiate', 'empirical', 'dichotomy', 'correlation', 'heterogeneous',
+      'counterintuitive', 'methodology', 'comprehensive', 'proliferation',
+      'quantum', 'relativity', 'neuroscience', 'thermodynamics', 'gravitational',
+      'biodiversity', 'photosynthesis', 'metabolism', 'socioeconomic', 'indispensable',
+      'unprecedented', 'equilibrium', 'hypothesize', 'catalyst', 'synthesize'
+    ];
+
+    let parsedArticles = [];
+    let supabaseClient = null;
+
+    // Khởi tạo Supabase Client
+    function getSupabase() {
+      if (supabaseClient) return supabaseClient;
+      
+      const urlInput = document.getElementById('cfg-supabase-url').value.trim() || localStorage.getItem('dau_supabase_url');
+      const keyInput = document.getElementById('cfg-supabase-key').value.trim() || localStorage.getItem('dau_supabase_anon_key');
+
+      if (urlInput && keyInput && typeof window.supabase !== 'undefined') {
+        supabaseClient = window.supabase.createClient(urlInput, keyInput);
+        document.getElementById('supabase-status-badge').textContent = 'Đã kết nối';
+        document.getElementById('supabase-status-badge').className = 'rounded px-2 py-0.5 text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        return supabaseClient;
+      }
+      return null;
+    }
+
+    // Toggle hiển thị Modal Admin
+    function toggleAdminDrawer() {
+      const modal = document.getElementById('admin-importer-modal');
+      modal.classList.toggle('hidden');
+      modal.classList.toggle('flex');
+      getSupabase();
+    }
+
+    // Thiết lập Drag & Drop Zone với đổi màu xanh Tailwind
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const iconContainer = document.getElementById('drop-icon-container');
+
+    // 1. Khi kéo file vào vùng: Đổi sang màu XANH EMERALD rực rỡ
+    ['dragenter', 'dragover'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('border-slate-700', 'bg-slate-950/60');
+        dropZone.classList.add('border-emerald-500', 'bg-emerald-500/10', 'scale-[1.01]');
+        iconContainer.classList.remove('text-slate-400', 'bg-slate-800/80');
+        iconContainer.classList.add('text-emerald-400', 'bg-emerald-500/20', 'border-emerald-500/50');
+      }, false);
+    });
+
+    // 2. Khi kéo ra khỏi vùng hoặc nhả file: Trả lại màu cũ
+    ['dragleave', 'drop'].forEach(eventName => {
+      dropZone.addEventListener(eventName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropZone.classList.remove('border-emerald-500', 'bg-emerald-500/10', 'scale-[1.01]');
+        dropZone.classList.add('border-slate-700', 'bg-slate-950/60');
+        iconContainer.classList.remove('text-emerald-400', 'bg-emerald-500/20', 'border-emerald-500/50');
+        iconContainer.classList.add('text-slate-400', 'bg-slate-800/80');
+      }, false);
+    });
+
+    // 3. Khi thả file vào
+    dropZone.addEventListener('drop', (e) => {
+      const dt = e.dataTransfer;
+      const files = dt.files;
+      if (files && files.length > 0) {
+        handleFileSelection(files[0]);
+      }
+    });
+
+    // 4. Khi bấm chọn file thông thường qua hộp thoại
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFileSelection(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelection(file) {
+      if (!file.name.endsWith('.json') && file.type !== 'application/json') {
+        showStatus('Vui lòng chọn file định dạng .JSON!', 'error');
+        return;
+      }
+      parseJSONFile(file);
+    }
+
+    /**
+     * HÀM 1: ĐỌC VÀ PHÂN TÍCH FILE JSON (parseJSONFile)
+     * Tự động quét từ khóa học thuật để gán nhãn "C1/Advanced"
+     */
+    function parseJSONFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const raw = JSON.parse(e.target.result);
+          const items = Array.isArray(raw) ? raw : (raw.articles || [raw]);
+
+          let c1Count = 0;
+
+          // Xử lý và chuẩn hóa từng bài viết
+          parsedArticles = items.map((item, index) => {
+            const title = item.title || `Bài viết bách khoa #${index + 1}`;
+            const contentEn = item.content_english || item.content || item.text || '';
+            const contentVi = item.content_vietnamese || item.translation || '';
+            const category = item.category || 'Đời sống & Khoa học';
+            const imageUrl = item.image_url || 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=800';
+
+            // LOGIC TỰ ĐỘNG HÓA: Kiểm tra từ khóa học thuật nâng cao
+            const lowerText = `${title} ${contentEn}`.toLowerCase();
+            const matchedAcademicWords = ACADEMIC_ADVANCED_KEYWORDS.filter(kw => lowerText.includes(kw));
+
+            // Nếu chứa từ 2 từ học thuật trở lên hoặc câu văn dài phức tạp -> Gán C1/Advanced
+            let level = item.level || 'Intermediate';
+            let isC1 = false;
+
+            if (matchedAcademicWords.length >= 2 || item.level === 'C1' || item.level === 'Advanced') {
+              level = 'C1/Advanced';
+              isC1 = true;
+              c1Count++;
+            } else if (!item.level) {
+              level = 'B2/Intermediate';
+            }
+
+            return {
+              title,
+              content_english: contentEn,
+              content_vietnamese: contentVi,
+              category,
+              level,
+              image_url: imageUrl,
+              matched_academic: matchedAcademicWords,
+              created_at: new Date().toISOString()
+            };
+          });
+
+          renderPreview(parsedArticles, c1Count);
+        } catch (err) {
+          showStatus('Lỗi cú pháp file JSON: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Hiển thị kết quả sau khi phân tích
+    function renderPreview(articles, c1Count) {
+      document.getElementById('preview-section').classList.remove('hidden');
+      document.getElementById('preview-count').textContent = articles.length;
+      document.getElementById('preview-c1-count').textContent = c1Count;
+
+      const container = document.getElementById('preview-list');
+      container.innerHTML = articles.map(item => `
+        <div class="flex items-start justify-between gap-3 p-2.5 rounded-lg border border-slate-800 bg-slate-900/60">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-white text-xs">${item.title}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
+                item.level.includes('C1') 
+                  ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' 
+                  : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+              }">
+                ${item.level}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 line-clamp-1">${item.content_english}</p>
+            ${item.matched_academic.length > 0 ? `
+              <div class="flex items-center gap-1 text-[10px] text-indigo-400">
+                <span>⚡ Từ học thuật phát hiện:</span>
+                <span class="font-mono">${item.matched_academic.slice(0, 3).join(', ')}</span>
+              </div>
+            ` : ''}
+          </div>
+          <span class="shrink-0 text-[10px] text-slate-500 bg-slate-800 px-2 py-1 rounded">${item.category}</span>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * HÀM 2: BULK INSERT LÊN SUPABASE
+     * Sử dụng supabase.from('knowledge_encyclopedia').insert()
+     */
+    async function uploadBatchToSupabase() {
+      const client = getSupabase();
+      if (!client) {
+        showStatus('Vui lòng điền Supabase URL và Anon Key ở trên trước khi tải lên!', 'error');
+        return;
+      }
+
+      if (parsedArticles.length === 0) {
+        showStatus('Chưa có bài viết nào để tải lên!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-upload-supabase');
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin inline-block mr-2">⏳</span> Đang lưu vào Supabase...`;
+
+      try {
+        // Chuẩn hóa dữ liệu tương thích với bảng Supabase
+        const payload = parsedArticles.map(a => ({
+          title: a.title,
+          content_english: a.content_english,
+          content_vietnamese: a.content_vietnamese,
+          category: a.category,
+          level: a.level,
+          image_url: a.image_url,
+          created_at: a.created_at
+        }));
+
+        // Thực hiện lệnh INSERT hàng loạt vào bảng knowledge_encyclopedia
+        const { data, error } = await client
+          .from('knowledge_encyclopedia')
+          .insert(payload);
+
+        if (error) {
+          throw error;
+        }
+
+        showStatus(`🎉 Thành công! Đã thêm ${payload.length} bài viết bách khoa lên Supabase.`, 'success');
+        setTimeout(() => {
+          clearSelectedFile();
+          toggleAdminDrawer();
+        }, 2500);
+
+      } catch (err) {
+        console.error('Lỗi khi bulk insert Supabase:', err);
+        showStatus('Lỗi Supabase: ' + (err.message || 'Không thể chèn dữ liệu'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+          </svg>
+          <span>Bắt đầu đẩy lên Supabase</span>
+        `;
+      }
+    }
+
+    function clearSelectedFile() {
+      parsedArticles = [];
+      document.getElementById('file-input').value = '';
+      document.getElementById('preview-section').classList.add('hidden');
+      document.getElementById('upload-status').classList.add('hidden');
+    }
+
+    function showStatus(message, type) {
+      const el = document.getElementById('upload-status');
+      el.classList.remove('hidden', 'bg-rose-500/10', 'text-rose-400', 'border-rose-500/30', 'bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+      
+      if (type === 'error') {
+        el.className = 'mt-3 rounded-xl p-3 text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/30 block';
+      } else {
+        el.className = 'mt-3 rounded-xl p-3 text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 block';
+      }
+      el.textContent = message;
+    }
+  </script>
+</body>
+</html>

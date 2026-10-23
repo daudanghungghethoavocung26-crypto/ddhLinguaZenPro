@@ -1,0 +1,81 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email in ['daudanghung27@gmail.com', 'admin@tienganhsinhvien.vn', 'admin@daulanguage.edu.vn']
+        || (request.auth.token.keys().hasAny(['admin']) && request.auth.token.admin == true)
+        || (request.auth.token.keys().hasAny(['role']) && request.auth.token.role == 'admin')
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUser(data) {
+      return data.userId is string && data.userId == request.auth.uid
+        && data.email is string && data.email.size() <= 255
+        && (!('name' in data) || (data.name is string && data.name.size() <= 100))
+        && (!('streak' in data) || (data.streak is number))
+        && (!('xp' in data) || (data.xp is number))
+        && (!('gemBalance' in data) || (data.gemBalance is number))
+        && (!('streakFreezeEquipped' in data) || (data.streakFreezeEquipped is number));
+    }
+
+    function isValidCard(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.userId is string && data.userId == request.auth.uid
+        && data.targetWord is string && data.targetWord.size() <= 200;
+    }
+
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming());
+      allow update: if (isOwner(userId) || isAdmin()) && isValidId(userId) && isValidUser(incoming());
+      allow delete: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+
+      match /user_decks/{deckId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create, update, delete: if (isOwner(userId) || isAdmin()) && isValidId(deckId);
+      }
+
+      match /flashcards/{cardId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(cardId);
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && isValidId(cardId) && isValidCard(incoming());
+        allow update: if (isOwner(userId) || isAdmin()) && isValidId(cardId) && isValidCard(incoming()) && incoming().userId == existing().userId;
+        allow delete: if (isOwner(userId) || isAdmin()) && isValidId(cardId);
+      }
+    }
+
+    // BỘ SƯU TẬP BẢNG XẾP HẠNG CÔNG KHAI (PUBLIC LEADERBOARD)
+    match /public_profiles/{userId} {
+      allow read: if true;
+      allow write: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with streak, gamification stats, learning progress, and custom deck folders",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 255 },
+        "role": { "type": "string", "enum": ["admin", "learner"] },
+        "streak": { "type": "number" },
+        "xp": { "type": "number" },
+        "gemBalance": { "type": "number" },
+        "streakFreezeEquipped": { "type": "number" },
+        "leagueTier": { "type": "string", "maxLength": 50 },
+        "lastActiveDate": { "type": "string", "maxLength": 50 },
+        "totalMinutesStudied": { "type": "number" },
+        "totalCardsReviewed": { "type": "number" },
+        "masteredCardsCount": { "type": "number" },
+        "user_decks": { "type": "array", "description": "Array of deck objects with folder hierarchy, color badges, and card references" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "email"]
+    },
+    "UserDeck": {
+      "title": "UserDeck",
+      "description": "User custom decks and hierarchical folder structure",
+      "type": "object",
+      "properties": {
+        "deckId": { "type": "string", "maxLength": 128 },
+        "deckName": { "type": "string", "maxLength": 200 },
+        "parentFolder": { "type": "string", "maxLength": 100 },
+        "color": { "type": "string", "maxLength": 50 },
+        "cardIds": { "type": "array" },
+        "language": { "type": "string", "maxLength": 10 },
+        "level": { "type": "string", "maxLength": 20 },
+        "iconName": { "type": "string", "maxLength": 50 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "isMandatory": { "type": "boolean" },
+        "targetDueDate": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["deckId", "deckName"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Vocabulary item with spaced repetition learning state and genuine language preservation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "deckId": { "type": "string", "maxLength": 128 },
+        "language": { "type": "string", "maxLength": 10 },
+        "targetWord": { "type": "string", "maxLength": 200 },
+        "phonetic": { "type": "string", "maxLength": 200 },
+        "meaningVi": { "type": "string", "maxLength": 500 },
+        "exampleSentence": { "type": "string", "maxLength": 1000 },
+        "exampleTranslation": { "type": "string", "maxLength": 1000 },
+        "level": { "type": "string", "maxLength": 20 },
+        "state": { "type": "string", "enum": ["new", "learning", "review", "mastered"] },
+        "repetition": { "type": "number" },
+        "intervalDays": { "type": "number" },
+        "easeFactor": { "type": "number" },
+        "dueDate": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "targetWord"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public student profile for global leaderboard ranking",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "xp": { "type": "number" },
+        "streak": { "type": "number" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "displayName", "xp", "streak"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile with streak, XP, gems, and user_decks folder tree"
+    },
+    "/users/{userId}/user_decks/{deckId}": {
+      "schema": "UserDeck",
+      "description": "User custom decks and hierarchical folder tree subcollection"
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": "Flashcard",
+      "description": "User vocabulary flashcards and SRS memory states"
+    },
+    "/public_profiles/{userId}": {
+      "schema": "PublicProfile",
+      "description": "Public leaderboard profile accessible by all learners"
+    }
+  }
+}

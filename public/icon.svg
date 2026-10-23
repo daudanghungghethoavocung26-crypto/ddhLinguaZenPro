@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#022c22" />
+      <stop offset="50%" stop-color="#064e3b" />
+      <stop offset="100%" stop-color="#021a14" />
+    </linearGradient>
+
+    <!-- Outer Rim Glow -->
+    <linearGradient id="borderGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#047857" />
+    </linearGradient>
+
+    <!-- Bean Seed Gradient -->
+    <linearGradient id="beanGradient" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#4ade80" />
+      <stop offset="40%" stop-color="#22c55e" />
+      <stop offset="80%" stop-color="#16a34a" />
+      <stop offset="100%" stop-color="#15803d" />
+    </linearGradient>
+
+    <!-- Sprout Leaves Gradient -->
+    <linearGradient id="sproutGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="70%" stop-color="#86efac" />
+      <stop offset="100%" stop-color="#dcfce7" />
+    </linearGradient>
+
+    <linearGradient id="sproutGradLeft" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#16a34a" />
+      <stop offset="70%" stop-color="#4ade80" />
+      <stop offset="100%" stop-color="#bbf7d0" />
+    </linearGradient>
+
+    <filter id="glowFilter" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- App Rounded Container -->
+  <rect width="512" height="512" rx="120" fill="url(#bg)" />
+  <rect width="506" height="506" x="3" y="3" rx="117" fill="none" stroke="url(#borderGlow)" stroke-width="6" stroke-opacity="0.4" />
+
+  <!-- Background Subtle Energy Ring -->
+  <circle cx="256" cy="275" r="170" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="16 12" opacity="0.25" />
+
+  <!-- Sprout Stem (growing upwards from the bean) -->
+  <path d="M 256 260 Q 256 160 325 130 Q 320 205 256 245" fill="url(#sproutGrad)" />
+  <path d="M 256 250 Q 248 180 185 160 Q 195 225 256 240" fill="url(#sproutGradLeft)" />
+
+  <!-- Dew drop on right leaf tip -->
+  <circle cx="325" cy="130" r="14" fill="#ffffff" opacity="0.85" />
+  <circle cx="328" cy="127" r="6" fill="#ecfdf5" />
+
+  <!-- Organic Sprouting Bean (Hạt Đậu) -->
+  <!-- Kidney bean silhouette with smooth natural curves -->
+  <path d="M 175 300
+           C 140 230, 220 200, 290 225
+           C 365 250, 385 330, 345 385
+           C 305 440, 215 440, 180 395
+           C 155 365, 160 330, 175 300 Z"
+        fill="url(#beanGradient)"
+        filter="url(#glowFilter)" />
+
+  <!-- Bean Belly Highlight / Curvature Reflection -->
+  <path d="M 195 260 C 235 235, 290 248, 315 270"
+        stroke="#bbf7d0"
+        stroke-width="16"
+        stroke-linecap="round"
+        fill="none"
+        opacity="0.8" />
+
+  <!-- Tiny highlight spot -->
+  <ellipse cx="205" cy="330" rx="14" ry="24" transform="rotate(-30 205 330)" fill="#dcfce7" opacity="0.5" />
+
+  <!-- Friendly Eyes & Smile for Đậu Mascot (subtle, cheerful) -->
+  <ellipse cx="245" cy="320" rx="9" ry="12" fill="#064e3b" />
+  <circle cx="243" cy="317" r="4" fill="#ffffff" />
+
+  <ellipse cx="295" cy="330" rx="9" ry="12" fill="#064e3b" />
+  <circle cx="293" cy="327" r="4" fill="#ffffff" />
+
+  <!-- Happy Smile -->
+  <path d="M 260 348 Q 275 364 290 352" stroke="#064e3b" stroke-width="7" stroke-linecap="round" fill="none" />
+
+  <!-- Cute Rosy Cheeks -->
+  <circle cx="230" cy="336" r="12" fill="#f43f5e" opacity="0.4" />
+  <circle cx="312" cy="348" r="12" fill="#f43f5e" opacity="0.4" />
+</svg>

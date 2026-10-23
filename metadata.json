@@ -1,0 +1,6 @@
+{
+  "name": "LinguaZen - Nền Tảng Học Ngoại Ngữ Chuyên Sâu",
+  "description": "Nền tảng học ngoại ngữ tối giản, hiệu quả cao với lặp lại ngắt quãng SM-2, tình huống thực tế, gia sư AI Socratic chuyên sâu và lộ trình cá nhân hóa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
